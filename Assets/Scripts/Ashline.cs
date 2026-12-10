@@ -7,11 +7,11 @@ using UnityEngine;
 public class Expedition {
     public int seed, wood, ore, food = 2, water = 2, camp;
     public float x, y, health = 100, hunger = 90, thirst = 90, stamina = 100, time;
-    public bool axe, blade;
+    public bool axe, blade; public int treesFelled, enemiesDefeated;
     public List<int> harvested = new List<int>(), shelters = new List<int>();
 }
 
-public class Ashline : MonoBehaviour {
+public partial class Ashline : MonoBehaviour {
     Expedition world;
     bool menu = true, paused;
     float vertical, enemy, enemyHealth, attackDelay, touchDelay, autosave, speed;
@@ -30,7 +30,7 @@ public class Ashline : MonoBehaviour {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
             if (!load) world.y = Ground(0);
             menu = paused = false;
-            vertical = attackDelay = touchDelay = autosave = 0;
+            vertical = attackDelay = touchDelay = autosave = 0; hits = 0; fallTimer = swing = fallenEnemyTime = 0;
             ResetEnemy();
         } catch (Exception e) { notice = e.Message; }
     }
@@ -53,6 +53,7 @@ public class Ashline : MonoBehaviour {
         world.time += dt;
         float direction = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
         bool sprint = direction != 0 && Input.GetKey(KeyCode.LeftShift) && world.stamina > 2;
+        if (direction != 0) facing = direction;
         speed = direction * (sprint ? 6 : 3.5f);
         world.stamina = Mathf.Clamp(world.stamina + dt * (sprint ? -10 : 5),0,100);
         if (world.y <= Ground(world.x) + .01f && Input.GetKeyDown(KeyCode.Space)) vertical = 7;
@@ -64,18 +65,30 @@ public class Ashline : MonoBehaviour {
         world.thirst = Mathf.Max(0,world.thirst - dt * .34f);
         if (world.hunger == 0 || world.thirst == 0) world.health -= 2 * dt;
         int cell = Mathf.RoundToInt(world.x / 2) * 2;
-        if (Input.GetKeyDown(KeyCode.E) && Node(cell)) {
-            world.harvested.Add(cell);
-            world.wood += Biome(cell) == 0 ? 4 : 1;
-            world.ore += world.axe ? 3 : 1;
-            world.food++; world.water++;
+        swing = Mathf.Max(0, swing - dt);
+        fallTimer = Mathf.Max(0, fallTimer - dt);
+        fallenEnemyTime = Mathf.Max(0, fallenEnemyTime - dt);
+        if (cell != targetCell) { targetCell = cell; hits = 0; }
+        if (Input.GetKey(KeyCode.E) && Node(cell) && swing <= 0 && Mathf.Abs(world.y-Ground(cell)) < 1.7f) {
+            facing = cell < world.x ? -1 : 1;
+            chopping = true; swing = .36f;
+            if (++hits >= WorkNeeded(cell)) {
+                bool tree = IsTree(cell);
+                if (tree) { fallCell = cell; fallTimer = .6f; world.treesFelled++; }
+                world.harvested.Add(cell);
+                world.wood += tree ? 5 : 1;
+                world.ore += tree ? 1 : 3;
+                world.food++; world.water++;
+                Tell(tree ? "+5 древесины · +1 металл" : "+3 металла · +1 древесина");
+                hits = 0;
+            }
         }
         if (Input.GetKeyDown(KeyCode.C) && !world.axe && world.wood >= 2 && world.ore >= 1) {
             world.wood -= 2; world.ore--; world.axe = true;
         }
         if (Input.GetKeyDown(KeyCode.V) && !world.blade && world.ore >= 3) { world.ore -= 3; world.blade = true; }
         if (Input.GetKeyDown(KeyCode.B) && world.wood >= 5 && !world.shelters.Contains(cell)) {
-            world.wood -= 5; world.shelters.Add(cell); world.camp = cell;
+            world.wood -= 5; world.shelters.Add(cell); world.camp = cell; Tell("Убежище построено");
         }
         if (Input.GetKeyDown(KeyCode.Alpha1)) slot = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2)) slot = 1;
@@ -85,10 +98,14 @@ public class Ashline : MonoBehaviour {
         }
         enemy = Mathf.MoveTowards(enemy,world.x,dt * (Night ? 1.8f : 1));
         attackDelay -= dt; touchDelay -= dt;
-        if (Input.GetMouseButtonDown(0) && attackDelay <= 0 && Mathf.Abs(enemy-world.x)<2) {
+        if (Input.GetMouseButton(0) && attackDelay <= 0 && swing <= 0) {
+            chopping = false; swing = .32f; attackDelay = .35f;
+            if (Mathf.Abs(enemy-world.x)<2 && Mathf.Abs(world.y-Ground(enemy)) < 1.7f) {
+            facing = enemy < world.x ? -1 : 1;
             enemyHealth -= world.blade ? 28 : 12; attackDelay = .35f;
             enemy += enemy >= world.x ? 1 : -1;
-            if (enemyHealth <= 0) { world.ore++; ResetEnemy(); }
+            if (enemyHealth <= 0) { fallenEnemyX = enemy; fallenEnemyTime = .6f; world.enemiesDefeated++; world.ore++; Tell("Противник повержен · +1 металл"); ResetEnemy(); }
+            }
         }
         if (Mathf.Abs(enemy-world.x)<.8f && Mathf.Abs(world.y-Ground(enemy))<1 && touchDelay<=0) {
             world.health -= 10; touchDelay = 1.3f;
@@ -115,31 +132,16 @@ public class Ashline : MonoBehaviour {
             if (File.Exists(SavePath) && GUI.Button(new Rect(360,290,240,42),"Продолжить")) StartTrip(true);
             GUI.Label(new Rect(200,360,560,40),notice); return;
         }
-        Box(0,0,960,540,Night ? new Color(.09f,.13f,.22f) : new Color(.58f,.72f,.72f));
+        DrawLandscape();
         int center = Mathf.FloorToInt(world.x);
-        for(int i=center-22;i<=center+22;i++) {
-            float x=480+(i-world.x)*24, y=400-Ground(i)*24;
-            int b=Biome(i);
-            if(i%4==0) Box(x,y-65-b*12,63,110,new Color(.3f,.4f,.43f));
-            Box(x,y,25,540-y,new Color(.23f,.21f,.18f));
-            Box(x,y,25,5,b==0 ? new Color(.32f,.48f,.27f) : new Color(.58f,.44f,.32f));
-            if(Node(i)) {
-                Box(x-4,y-24,8,24,new Color(.37f,.26f,.18f));
-                Box(x-10,y-32,20,16,b==0 ? new Color(.18f,.4f,.26f) : new Color(.58f,.39f,.22f));
-            }
-            if(world.shelters.Contains(i)) {
-                Box(x-22,y-47,44,47,new Color(.5f,.32f,.19f)); Box(x-27,y-50,54,7,Color.gray); Box(x-6,y-26,12,26,Color.black);
-            }
-        }
-        float py=400-world.y*24;
-        Box(472,py-31,16,22,new Color(.89f,.59f,.21f)); Box(474,py-42,12,12,new Color(.8f,.68f,.52f));
-        float stride=Mathf.Abs(speed)>.1f ? Mathf.Sin(world.time*14)*3 : 0;
-        Box(472+stride,py-10,6,10,Color.black); Box(482-stride,py-10,6,10,Color.black);
-        Box(468+(enemy-world.x)*24,378-Ground(enemy)*24,24,22,new Color(.58f,.2f,.22f));
         Box(0,0,960,66,new Color(.08f,.13f,.14f));
         GUI.Label(new Rect(16,6,940,24),$"ASHLINE     {new string[]{"Лес","Разрушенный город","Промзона"}[Biome(center)]}    {(Night?"Ночь":"День")}     Здоровье {world.health:0}    Сытость {world.hunger:0}    Вода {world.thirst:0}    Силы {world.stamina:0}");
         GUI.Label(new Rect(16,32,940,28),$"Древесина {world.wood}    Металл {world.ore}    [1] Еда {world.food}    [2] Вода {world.water}    Выбрано: {(slot==0?"еда":"вода")}    Топор {(world.axe?"✓":"—")}    Клинок {(world.blade?"✓":"—")}");
-        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • E собрать • F использовать • ЛКМ удар • Esc пауза\nC топор (2 дерева + металл) • V клинок (3 металла) • B убежище (5 дерева) • F5 сохранить");
+        Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
+        if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
+        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nC топор (2 дерева + металл) • V клинок (3 металла) • B убежище (5 дерева) • F5 сохранить");
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
+
