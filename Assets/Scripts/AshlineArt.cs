@@ -45,6 +45,8 @@ public partial class Ashline {
             }
             if(world.shelters.Contains(i)) Art("cabin",x,y,98,75);
         }
+        for (int i=center-23;i<=center+23;i++)
+            if(world.campfires.Contains(i)) DrawCampfire(i);
         if(fallTimer>0) Tree(fallCell,(1-fallTimer/.6f)*85);
         float py=400-world.y*24;
         string pose=world.y>Ground(world.x)+.08f ? "jump" : swing>.12f ? "duck" :
@@ -68,6 +70,10 @@ public partial class Ashline {
             Box(ScreenX(targetCell)-18,Surface(targetCell)-64,36f*hits/WorkNeeded(targetCell),5,Color.yellow);
         }
         if(Night) Box(0,66,960,406,new Color(.04f,.07f,.23f,.50f));
+        int nearby = Mathf.RoundToInt(world.x / 2) * 2;
+        if(world.campfires.Contains(nearby))
+            GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 

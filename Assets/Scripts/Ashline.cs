@@ -7,6 +7,7 @@ using UnityEngine;
 public class Expedition {
     public int seed, wood, ore, food = 2, water = 2, camp;
     public float x, y, health = 100, hunger = 90, thirst = 90, stamina = 100, time;
+    public List<int> campfires = new List<int>();
     public bool axe, blade; public int treesFelled, enemiesDefeated;
     public List<int> harvested = new List<int>(), shelters = new List<int>();
 }
@@ -28,6 +29,7 @@ public partial class Ashline : MonoBehaviour {
     void StartTrip(bool load) {
         try {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
+            if (world.campfires == null) world.campfires = new List<int>();
             if (!load) world.y = Ground(0);
             menu = paused = false;
             vertical = attackDelay = touchDelay = autosave = 0; hits = 0; fallTimer = swing = fallenEnemyTime = 0;
@@ -90,6 +92,7 @@ public partial class Ashline : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.B) && world.wood >= 5 && !world.shelters.Contains(cell)) {
             world.wood -= 5; world.shelters.Add(cell); world.camp = cell; Tell("Убежище построено");
         }
+        UpdateCamp(cell);
         if (Input.GetKeyDown(KeyCode.Alpha1)) slot = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2)) slot = 1;
         if (Input.GetKeyDown(KeyCode.F)) {
@@ -139,9 +142,10 @@ public partial class Ashline : MonoBehaviour {
         GUI.Label(new Rect(16,32,940,28),$"Древесина {world.wood}    Металл {world.ore}    [1] Еда {world.food}    [2] Вода {world.water}    Выбрано: {(slot==0?"еда":"вода")}    Топор {(world.axe?"✓":"—")}    Клинок {(world.blade?"✓":"—")}");
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
-        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nC топор (2 дерева + металл) • V клинок (3 металла) • B убежище (5 дерева) • F5 сохранить");
+        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nC топор (2 дерева + металл) • V клинок (3 металла) • B убежище (5 дерева) • G костёр (3 дерева + металл) • R отдых • F5 сохранить");
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
