@@ -49,17 +49,7 @@ public partial class Ashline {
         for (int i=center-23;i<=center+23;i++)
             if(world.campfires.Contains(i)) DrawCampfire(i);
         if(fallTimer>0) Tree(fallCell,(1-fallTimer/.6f)*85);
-        float py=400-world.y*24;
-        string pose=hurtFlash > .12f ? "hit" : world.y>Ground(world.x)+.08f ? "jump" : swing>.12f ? "duck" :
-            Mathf.Abs(speed)<.1f ? "idle" : ((int)(world.time*8)%2==0?"walk_a":"walk_b");
-        Art("character_beige_"+pose,480,py,46,51,facing<0);
-        if(swing>0 || world.axe || world.blade || world.equipped>0) {
-            var matrix=GUI.matrix;
-            float hand=480+facing*10;
-            GUIUtility.RotateAroundPivot(facing*(swing>0 ? Mathf.Lerp(55,-65,swing/.36f) : 12),new Vector2(hand,py-17));
-            if((chopping && world.axe) || (!chopping && (world.axe || world.blade || world.equipped>0))) Art(!chopping && world.equipped>0 ? WeaponIcons[world.equipped-1] : chopping || !world.blade?"hatchet":"knife",hand+facing*7,py-11,20,29,facing<0);
-            GUI.matrix=matrix;
-        }
+        DrawExplorer(480,400-world.y*24,false);
         DrawHuntWorld();
         if(windup>0) GUI.Label(new Rect(ScreenX(enemy)-6,Surface(enemy)-64,30,30),"<size=24><color=#ffbe64><b>!</b></color></size>");
         if(enemyHealth<Vitality[species]) {
@@ -72,11 +62,16 @@ public partial class Ashline {
         }
         if(Night) Box(0,66,960,406,new Color(.04f,.07f,.23f,.50f));
         if(AtEntrance) GUI.Box(new Rect(335,391,290,28),"W  •  Войти: "+SiteName);
+        if(FindRefuge(out _)) {
+            Box(734,75,213,31,new Color(.08f,.24f,.19f,.94f));
+            Caption(746,79,196,24,"Убежище  •  безопасно",15,"#c6efd0");
+        }
         int nearby = Mathf.RoundToInt(world.x / 2) * 2;
         if(world.campfires.Contains(nearby))
             GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 
 
 

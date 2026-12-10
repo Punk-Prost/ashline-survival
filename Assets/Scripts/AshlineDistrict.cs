@@ -32,6 +32,7 @@ public partial class Ashline {
         world.time+=dt;
         speed=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
         if(speed!=0) facing=speed;
+        stridePhase+=Mathf.Abs(speed)*dt*13;
         world.roomX=Mathf.Clamp(world.roomX+speed*195*dt,95,852);
         if(NeedsPower) world.roomX=Mathf.Min(world.roomX,505);
         if(world.roomX<153 && Input.GetKeyDown(KeyCode.W)) {
@@ -67,7 +68,7 @@ public partial class Ashline {
             Box(x-77,315,154,25,Ink);
             Caption(x-70,315,141,24,empty?"Обыскано":title,14,empty?"#9caeaa":"#f6d592");
         }
-        Art("character_beige_"+(speed==0?"idle":((int)(world.time*8)%2==0?"walk_a":"walk_b")),world.roomX,414,50,62,facing<0);
+        DrawExplorer(world.roomX,414,true);
         DrawLighting();
         if(world.roomX<153) GUI.Box(new Rect(65,420,155,25),"W  •  На улицу");
         if(near>=0 && CanSearch(near)) {
@@ -76,4 +77,5 @@ public partial class Ashline {
         }
     }
 }
+
 

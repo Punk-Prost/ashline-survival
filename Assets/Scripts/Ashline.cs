@@ -87,10 +87,13 @@ public partial class Ashline : MonoBehaviour {
         speed = direction * (sprint ? 6 : 3.5f);
         world.stamina = Mathf.Clamp(world.stamina + dt * (sprint ? -10 : 5),0,100);
         if (world.y <= Ground(world.x) + .01f && Input.GetKeyDown(KeyCode.Space)) vertical = 7;
+        stridePhase += Mathf.Abs(speed)*dt*3.6f;
+        bool airborne = world.y > Ground(world.x)+.04f;
         world.x += speed * dt;
         vertical -= 17 * dt;
         world.y = Mathf.Max(Ground(world.x), world.y + vertical * dt);
-        if (world.y <= Ground(world.x)) vertical = 0;
+        landing=Mathf.Max(0,landing-dt);
+        if (world.y <= Ground(world.x)) { if(airborne && vertical < -2) landing=.17f; vertical = 0; }
         world.hunger = Mathf.Max(0,world.hunger - dt * .23f);
         world.thirst = Mathf.Max(0,world.thirst - dt * .34f);
         if (world.hunger == 0 || world.thirst == 0) world.health -= 2 * dt;
@@ -101,7 +104,7 @@ public partial class Ashline : MonoBehaviour {
         if (cell != targetCell) { targetCell = cell; hits = 0; }
         if (Input.GetKey(KeyCode.E) && Node(cell) && swing <= 0 && Mathf.Abs(world.y-Ground(cell)) < 1.7f) {
             facing = cell < world.x ? -1 : 1;
-            chopping = true; swing = .36f;
+            chopping = true; swingLength=swing=.36f;
             if (++hits >= WorkNeeded(cell)) {
                 bool tree = IsTree(cell);
                 if (tree) { fallCell = cell; fallTimer = .6f; world.treesFelled++; }
@@ -123,10 +126,12 @@ public partial class Ashline : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.F)) Consume(slot);
         if (Input.GetKeyDown(KeyCode.Q)) CollectDrops();
         if (Mathf.Abs(enemy-world.x)>22) ResetEnemy();
-        if (dashTime<=0 && windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * Pace[species] * (Night ? 1.35f : 1));
+        bool sheltered=FindRefuge(out int shelter);
+        if(sheltered) Withdraw(shelter,dt);
+        else if (dashTime<=0 && windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * Pace[species] * (Night ? 1.35f : 1));
         attackDelay -= dt; touchDelay -= dt;
         if (Input.GetMouseButton(0) && attackDelay <= 0 && swing <= 0) {
-            chopping = false; swing = Mathf.Min(.32f,WeaponDelay); attackDelay = WeaponDelay;
+            chopping = false; swingLength=swing = Mathf.Min(.32f,WeaponDelay); attackDelay = WeaponDelay;
             if (Mathf.Abs(enemy-world.x)<WeaponReach && Mathf.Abs(world.y-Ground(enemy)) < 1.7f) {
             facing = enemy < world.x ? -1 : 1;
             enemyHealth -= WeaponDamage; attackDelay = WeaponDelay;
@@ -134,7 +139,8 @@ public partial class Ashline : MonoBehaviour {
             if (enemyHealth <= 0) { fallenEnemyX = enemy; fallenEnemyTime = .6f; world.enemiesDefeated++; DropTrophy(); ResetEnemy(); }
             }
         }
-        TickEnemyStrike(dt);
+        if(!sheltered) TickEnemyStrike(dt);
+        else hurtFlash=Mathf.Max(0,hurtFlash-dt);
         if (world.health <= 0) {
             world.x = world.camp; world.y = Ground(world.x); vertical = 0;
             world.health = world.hunger = world.thirst = 85;
@@ -170,6 +176,7 @@ public partial class Ashline : MonoBehaviour {
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
 
