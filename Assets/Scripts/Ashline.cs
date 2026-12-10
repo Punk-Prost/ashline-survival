@@ -31,12 +31,12 @@ public partial class Ashline : MonoBehaviour {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
             if (world.campfires == null) world.campfires = new List<int>();
             if (!load) world.y = Ground(0);
-            menu = paused = false;
+            menu = paused = false; panel = Panel.Closed; hurtFlash = 0;
             vertical = attackDelay = touchDelay = autosave = 0; hits = 0; fallTimer = swing = fallenEnemyTime = 0;
             ResetEnemy();
         } catch (Exception e) { notice = e.Message; }
     }
-    void ResetEnemy() { enemy = world.x + 14; enemyHealth = 40; }
+    void ResetEnemy() { enemy = world.x + 14; enemyHealth = 40; windup = 0; touchDelay = 0; }
     void Save() {
         if (world == null) return;
         try {
@@ -49,7 +49,13 @@ public partial class Ashline : MonoBehaviour {
     void OnApplicationQuit() { Save(); }
     void Update() {
         if (menu) return;
-        if (Input.GetKeyDown(KeyCode.Escape)) paused = !paused;
+        if (Input.GetKeyDown(KeyCode.Escape)) {
+            if (panel != Panel.Closed) { panel = Panel.Closed; return; }
+            paused = !paused;
+        }
+        if (!paused && (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I))) TogglePanel(Panel.Bag);
+        if (!paused && Input.GetKeyDown(KeyCode.K)) TogglePanel(Panel.Craft);
+        if (panel != Panel.Closed) return;
         if (paused) return;
         float dt = Time.deltaTime;
         world.time += dt;
@@ -85,21 +91,15 @@ public partial class Ashline : MonoBehaviour {
                 hits = 0;
             }
         }
-        if (Input.GetKeyDown(KeyCode.C) && !world.axe && world.wood >= 2 && world.ore >= 1) {
-            world.wood -= 2; world.ore--; world.axe = true;
-        }
-        if (Input.GetKeyDown(KeyCode.V) && !world.blade && world.ore >= 3) { world.ore -= 3; world.blade = true; }
-        if (Input.GetKeyDown(KeyCode.B) && world.wood >= 5 && !world.shelters.Contains(cell)) {
-            world.wood -= 5; world.shelters.Add(cell); world.camp = cell; Tell("Убежище построено");
-        }
+        if (Input.GetKeyDown(KeyCode.C)) Make(0);
+        if (Input.GetKeyDown(KeyCode.V)) Make(1);
+        if (Input.GetKeyDown(KeyCode.B)) Make(2);
+        if (Input.GetKeyDown(KeyCode.G)) Make(3);
         UpdateCamp(cell);
         if (Input.GetKeyDown(KeyCode.Alpha1)) slot = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2)) slot = 1;
-        if (Input.GetKeyDown(KeyCode.F)) {
-            if (slot == 0 && world.food > 0) { world.food--; world.hunger = Mathf.Min(100,world.hunger + 30); }
-            if (slot == 1 && world.water > 0) { world.water--; world.thirst = Mathf.Min(100,world.thirst + 40); }
-        }
-        enemy = Mathf.MoveTowards(enemy,world.x,dt * (Night ? 1.8f : 1));
+        if (Input.GetKeyDown(KeyCode.F)) Consume(slot);
+        if (windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * (Night ? 1.8f : 1));
         attackDelay -= dt; touchDelay -= dt;
         if (Input.GetMouseButton(0) && attackDelay <= 0 && swing <= 0) {
             chopping = false; swing = .32f; attackDelay = .35f;
@@ -110,9 +110,7 @@ public partial class Ashline : MonoBehaviour {
             if (enemyHealth <= 0) { fallenEnemyX = enemy; fallenEnemyTime = .6f; world.enemiesDefeated++; world.ore++; Tell("Противник повержен · +1 металл"); ResetEnemy(); }
             }
         }
-        if (Mathf.Abs(enemy-world.x)<.8f && Mathf.Abs(world.y-Ground(enemy))<1 && touchDelay<=0) {
-            world.health -= 10; touchDelay = 1.3f;
-        }
+        TickEnemyStrike(dt);
         if (world.health <= 0) {
             world.x = world.camp; world.y = Ground(world.x); vertical = 0;
             world.health = world.hunger = world.thirst = 85;
@@ -138,14 +136,15 @@ public partial class Ashline : MonoBehaviour {
         DrawLandscape();
         int center = Mathf.FloorToInt(world.x);
         Box(0,0,960,66,new Color(.08f,.13f,.14f));
-        GUI.Label(new Rect(16,6,940,24),$"ASHLINE     {new string[]{"Лес","Разрушенный город","Промзона"}[Biome(center)]}    {(Night?"Ночь":"День")}     Здоровье {world.health:0}    Сытость {world.hunger:0}    Вода {world.thirst:0}    Силы {world.stamina:0}");
-        GUI.Label(new Rect(16,32,940,28),$"Древесина {world.wood}    Металл {world.ore}    [1] Еда {world.food}    [2] Вода {world.water}    Выбрано: {(slot==0?"еда":"вода")}    Топор {(world.axe?"✓":"—")}    Клинок {(world.blade?"✓":"—")}");
+        DrawStatus(center);
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
-        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nC топор (2 дерева + металл) • V клинок (3 металла) • B убежище (5 дерева) • G костёр (3 дерева + металл) • R отдых • F5 сохранить");
+        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   1 / 2 быстрый слот   •   R отдых   •   F5 сохранить");
+        if (panel != Panel.Closed) DrawPack();
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
 

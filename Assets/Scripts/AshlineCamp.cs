@@ -2,17 +2,6 @@ using UnityEngine;
 
 public partial class Ashline {
     void UpdateCamp(int cell) {
-        if (Input.GetKeyDown(KeyCode.G)) {
-            if (!world.shelters.Contains(cell)) Tell("Костёр можно поставить у своего убежища");
-            else if (world.campfires.Contains(cell)) Tell("Здесь уже горит костёр");
-            else if (world.wood < 3 || world.ore < 1) Tell("Для костра нужны 3 древесины и 1 металл");
-            else {
-                world.wood -= 3;
-                world.ore--;
-                world.campfires.Add(cell);
-                Tell("Костёр разожжён");
-            }
-        }
         if (!Input.GetKeyDown(KeyCode.R)) return;
         if (!world.campfires.Contains(cell)) Tell("Для отдыха подойди к костру");
         else if (world.health >= 100) Tell("Здоровье уже восстановлено");
@@ -36,3 +25,4 @@ public partial class Ashline {
         }
     }
 }
+

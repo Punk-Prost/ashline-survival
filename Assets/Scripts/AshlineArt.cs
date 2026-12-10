@@ -49,7 +49,7 @@ public partial class Ashline {
             if(world.campfires.Contains(i)) DrawCampfire(i);
         if(fallTimer>0) Tree(fallCell,(1-fallTimer/.6f)*85);
         float py=400-world.y*24;
-        string pose=world.y>Ground(world.x)+.08f ? "jump" : swing>.12f ? "duck" :
+        string pose=hurtFlash > .12f ? "hit" : world.y>Ground(world.x)+.08f ? "jump" : swing>.12f ? "duck" :
             Mathf.Abs(speed)<.1f ? "idle" : ((int)(world.time*8)%2==0?"walk_a":"walk_b");
         Art("character_beige_"+pose,480,py,46,51,facing<0);
         if(swing>0 || world.axe || world.blade) {
@@ -61,6 +61,7 @@ public partial class Ashline {
         }
         if(fallenEnemyTime>0) Art("slime_fire_flat",ScreenX(fallenEnemyX),Surface(fallenEnemyX),40,24);
         Art((int)(world.time*6)%2==0?"slime_fire_walk_a":"slime_fire_walk_b",ScreenX(enemy),Surface(enemy),43,38,enemy<world.x);
+        if(windup>0) GUI.Label(new Rect(ScreenX(enemy)-6,Surface(enemy)-64,30,30),"<size=24><color=#ffbe64><b>!</b></color></size>");
         if(enemyHealth<40) {
             Box(ScreenX(enemy)-16,Surface(enemy)-34,32,4,Color.black);
             Box(ScreenX(enemy)-16,Surface(enemy)-34,32*enemyHealth/40,4,new Color(.96f,.45f,.27f));
@@ -75,5 +76,6 @@ public partial class Ashline {
             GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 
 
