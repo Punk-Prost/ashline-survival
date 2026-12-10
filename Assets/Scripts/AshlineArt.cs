@@ -61,6 +61,7 @@ public partial class Ashline {
             Box(ScreenX(targetCell)-18,Surface(targetCell)-64,36f*hits/WorkNeeded(targetCell),5,Color.yellow);
         }
         if(Night) Box(0,66,960,406,new Color(.04f,.07f,.23f,.50f));
+        if(AtBase) GUI.Box(new Rect(323,366,314,26),(AtEntrance?"S":"W")+"  •  Войти в своё убежище");
         if(AtEntrance) GUI.Box(new Rect(335,391,290,28),"W  •  Войти: "+SiteName);
         if(FindRefuge(out _)) {
             Box(734,75,213,31,new Color(.08f,.24f,.19f,.94f));
@@ -71,6 +72,7 @@ public partial class Ashline {
             GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 
 
 

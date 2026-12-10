@@ -15,7 +15,7 @@ public class Expedition {
     public List<Depot> depots;
     public int medicine, radioParts;
     public bool radioFixed, torch;
-    public bool indoors;
+    public bool indoors, inShelter;
     public float roomX;
     public List<int> searched;
     public bool axe, blade; public int treesFelled, enemiesDefeated;
@@ -43,7 +43,9 @@ public partial class Ashline : MonoBehaviour {
             PrepareHunt();
             PrepareJourney();
             if(world.searched==null) world.searched=new List<int>();
-            if(Biome(Entrance)==0) world.indoors=false;
+            if(world.inShelter && !world.shelters.Contains(Cell)) world.inShelter=false;
+            if(world.inShelter) world.indoors=true;
+            else if(Biome(Entrance)==0) world.indoors=false;
             searchTime=0;
             if (!load) world.y = Ground(0);
             menu = paused = false; panel = Panel.Closed; hurtFlash = 0;
@@ -78,7 +80,7 @@ public partial class Ashline : MonoBehaviour {
         if (!paused && JourneyKeys()) return;
         if (panel != Panel.Closed) return;
         if (paused) return;
-        if (HandleRoom()) return;
+        if (HandleCabin() || HandleRoom()) return;
         float dt = Time.deltaTime;
         world.time += dt;
         float direction = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
@@ -163,19 +165,20 @@ public partial class Ashline : MonoBehaviour {
             if (File.Exists(SavePath) && GUI.Button(new Rect(360,290,240,42),"Продолжить")) StartTrip(true);
             GUI.Label(new Rect(200,360,560,40),notice); return;
         }
-        if(world.indoors) DrawRoom(); else DrawLandscape();
+        if(world.inShelter) DrawCabin(); else if(world.indoors) DrawRoom(); else DrawLandscape();
         int center = Mathf.FloorToInt(world.x);
         Box(0,0,960,66,new Color(.08f,.13f,.14f));
         DrawStatus(center);
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
-        GUI.Label(new Rect(15,479,935,60),world.indoors ? "A/D перемещение     •     Удерживать E у контейнера — обыскать     •     W у двери — выйти     •     F5 сохранить" : "A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
+        GUI.Label(new Rect(15,479,935,60),world.inShelter ? "A/D перемещение   •   E у кровати — спать до утра   •   H у ящика — запасы   •   W у двери — выйти   •   F5 сохранить" : world.indoors ? "A/D перемещение     •     Удерживать E у контейнера — обыскать     •     W у двери — выйти     •     F5 сохранить" : "A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
         if(panel==Panel.Map || panel==Panel.Depot) DrawJourneyPanel();
         else if (panel != Panel.Closed) DrawPack();
         else if(!paused && !world.indoors) Caption(16,70,480,24,AtBase ? "H  •  Ящик и радио     M  •  Карта" : "M  •  Карта и задание",14);
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
 

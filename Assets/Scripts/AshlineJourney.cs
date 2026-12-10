@@ -31,7 +31,7 @@ public partial class Ashline {
     bool JourneyKeys() {
         if(!world.mapped.Contains(Entrance)) world.mapped.Add(Entrance);
         if(Input.GetKeyDown(KeyCode.M)){mapCenter=Entrance;TogglePanel(Panel.Map);return true;}
-        if(AtBase && Input.GetKeyDown(KeyCode.H)){TogglePanel(Panel.Depot);return true;}
+        if((AtBase || AtCabinChest) && Input.GetKeyDown(KeyCode.H)){TogglePanel(Panel.Depot);return true;}
         if(panel!=Panel.Closed) return false;
         if(Input.GetKeyDown(KeyCode.L)) world.torch=!world.torch;
         if(Input.GetKeyDown(KeyCode.J) && world.medicine>0 && world.health<100) {
@@ -176,3 +176,4 @@ public partial class Ashline {
         }
     }
 }
+
