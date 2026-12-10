@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public partial class Ashline {
-    enum Panel { Closed, Bag, Craft }
+    enum Panel { Closed, Bag, Craft, Map, Depot }
     Panel panel;
     int selectedItem, selectedRecipe;
     float windup, hurtFlash;
@@ -60,14 +60,7 @@ public partial class Ashline {
     }
     void TickEnemyStrike(float dt) {
         hurtFlash=Mathf.Max(0,hurtFlash-dt);
-        bool inReach=Mathf.Abs(enemy-world.x)<1.5f && Mathf.Abs(world.y-Ground(enemy))<1.05f;
-        if(windup>0) {
-            windup-=dt;
-            if(windup<=0) {
-                touchDelay=1.15f;
-                if(inReach) {world.health=Mathf.Max(0,world.health-Strike[species]); hurtFlash=.55f;}
-            }
-        } else if(inReach && touchDelay<=0) windup=Warning[species];
+        EnemyManeuver(dt);
     }
     void Caption(float x,float y,float w,float h,string label,int size=15,string color="#e6efdf") {
         GUI.Label(new Rect(x,y,w,h),"<size="+size+"><color="+color+">"+label+"</color></size>");
@@ -141,5 +134,6 @@ public partial class Ashline {
         GUI.enabled=true;
     }
 }
+
 
 

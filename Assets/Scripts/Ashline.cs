@@ -11,6 +11,10 @@ public class Expedition {
     public int[] trophies, weapons;
     public int equipped;
     public List<FieldDrop> drops;
+    public List<int> mapped, markers, powered, fused, recovered;
+    public List<Depot> depots;
+    public int medicine, radioParts;
+    public bool radioFixed, torch;
     public bool indoors;
     public float roomX;
     public List<int> searched;
@@ -37,6 +41,7 @@ public partial class Ashline : MonoBehaviour {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
             if (world.campfires == null) world.campfires = new List<int>();
             PrepareHunt();
+            PrepareJourney();
             if(world.searched==null) world.searched=new List<int>();
             if(Biome(Entrance)==0) world.indoors=false;
             searchTime=0;
@@ -50,7 +55,7 @@ public partial class Ashline : MonoBehaviour {
         int start = Mathf.FloorToInt(world.x/20)*20;
         enemy = world.x-start < 10 ? Mathf.Min(start+19,world.x+14) : Mathf.Max(start,world.x-14);
         species = Biome(Mathf.FloorToInt(enemy));
-        enemyHealth = Vitality[species]; windup = 0; touchDelay = 0;
+        enemyHealth = Vitality[species]; windup = 0; touchDelay = 0; dashTime=0;
     }
     void Save() {
         if (world == null) return;
@@ -70,6 +75,7 @@ public partial class Ashline : MonoBehaviour {
         }
         if (!paused && (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I))) TogglePanel(Panel.Bag);
         if (!paused && Input.GetKeyDown(KeyCode.K)) TogglePanel(Panel.Craft);
+        if (!paused && JourneyKeys()) return;
         if (panel != Panel.Closed) return;
         if (paused) return;
         if (HandleRoom()) return;
@@ -117,7 +123,7 @@ public partial class Ashline : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.F)) Consume(slot);
         if (Input.GetKeyDown(KeyCode.Q)) CollectDrops();
         if (Mathf.Abs(enemy-world.x)>22) ResetEnemy();
-        if (windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * Pace[species] * (Night ? 1.35f : 1));
+        if (dashTime<=0 && windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * Pace[species] * (Night ? 1.35f : 1));
         attackDelay -= dt; touchDelay -= dt;
         if (Input.GetMouseButton(0) && attackDelay <= 0 && swing <= 0) {
             chopping = false; swing = Mathf.Min(.32f,WeaponDelay); attackDelay = WeaponDelay;
@@ -158,10 +164,13 @@ public partial class Ashline : MonoBehaviour {
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
         GUI.Label(new Rect(15,479,935,60),world.indoors ? "A/D перемещение     •     Удерживать E у контейнера — обыскать     •     W у двери — выйти     •     F5 сохранить" : "A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
-        if (panel != Panel.Closed) DrawPack();
+        if(panel==Panel.Map || panel==Panel.Depot) DrawJourneyPanel();
+        else if (panel != Panel.Closed) DrawPack();
+        else if(!paused && !world.indoors) Caption(16,70,480,24,AtBase ? "H  •  Ящик и радио     M  •  Карта" : "M  •  Карта и задание",14);
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
 

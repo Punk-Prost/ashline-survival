@@ -52,7 +52,7 @@ public partial class Ashline {
             Art(TrophyIcons[drop.kind],x,y,32,32);
             if(Mathf.Abs(drop.x-world.x)<=3.8f) Caption(x-12,y-56,50,24,"[Q]",14,"#fff0a8");
         }
-        float height=species==0 ? 14+Mathf.Sin(world.time*5)*5 : 0;
+        float height=species==0 ? (dashTime>0 ? 3+32*Mathf.Abs(2*dashTime/.48f-1) : 32+Mathf.Sin(world.time*5)*5) : 0;
         float px=ScreenX(enemy), py=Surface(enemy)-height;
         Art((int)(world.time*7)%2==0?FramesA[species]:FramesB[species],px,py,48,42,enemy<world.x);
         Box(px-76,py-83,152,21,new Color(.06f,.12f,.13f,.87f));
@@ -93,3 +93,4 @@ public partial class Ashline {
         GUI.enabled=true;
     }
 }
+
