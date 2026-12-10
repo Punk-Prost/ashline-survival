@@ -64,9 +64,9 @@ public partial class Ashline {
             windup-=dt;
             if(windup<=0) {
                 touchDelay=1.15f;
-                if(inReach) {world.health=Mathf.Max(0,world.health-10); hurtFlash=.55f;}
+                if(inReach) {world.health=Mathf.Max(0,world.health-Strike[species]); hurtFlash=.55f;}
             }
-        } else if(inReach && touchDelay<=0) windup=.55f;
+        } else if(inReach && touchDelay<=0) windup=Warning[species];
     }
     void Caption(float x,float y,float w,float h,string label,int size=15,string color="#e6efdf") {
         GUI.Label(new Rect(x,y,w,h),"<size="+size+"><color="+color+">"+label+"</color></size>");
@@ -82,7 +82,7 @@ public partial class Ashline {
         if(GUI.Button(new Rect(803,15,140,36),"Крафт  [K]") && !paused) TogglePanel(Panel.Craft);
         if(hurtFlash>0) {
             Box(0,66,960,405,new Color(.83f,.12f,.08f,hurtFlash*.35f));
-            Caption(499,302,60,35,"−10",22,"#fff1df");
+            Caption(499,302,60,35,"−"+Strike[species],22,"#fff1df");
         }
     }
     void DrawPack() {
@@ -93,7 +93,8 @@ public partial class Ashline {
         if(GUI.Button(new Rect(645,94,100,31),"Рецепты")) panel=Panel.Craft;
         if(GUI.Button(new Rect(754,94,89,31),"Закрыть")) {panel=Panel.Closed;return;}
         Box(118,140,724,1,Active);
-        if(panel==Panel.Bag) DrawInventory(); else DrawRecipes();
+        if(GUI.Button(new Rect(688,429,153,25), huntPage ? "‹  Основное" : (panel==Panel.Bag ? "Трофеи и оружие  ›" : "Трофейное оружие  ›"))) huntPage=!huntPage;
+        if(huntPage) DrawHuntPage(); else if(panel==Panel.Bag) DrawInventory(); else DrawRecipes();
     }
     void DrawInventory() {
         Caption(119,150,400,24,"ПРЕДМЕТЫ",13,"#9cb4b0");
@@ -139,3 +140,4 @@ public partial class Ashline {
         GUI.enabled=true;
     }
 }
+

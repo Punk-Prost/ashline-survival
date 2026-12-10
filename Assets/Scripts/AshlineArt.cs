@@ -52,19 +52,18 @@ public partial class Ashline {
         string pose=hurtFlash > .12f ? "hit" : world.y>Ground(world.x)+.08f ? "jump" : swing>.12f ? "duck" :
             Mathf.Abs(speed)<.1f ? "idle" : ((int)(world.time*8)%2==0?"walk_a":"walk_b");
         Art("character_beige_"+pose,480,py,46,51,facing<0);
-        if(swing>0 || world.axe || world.blade) {
+        if(swing>0 || world.axe || world.blade || world.equipped>0) {
             var matrix=GUI.matrix;
             float hand=480+facing*10;
             GUIUtility.RotateAroundPivot(facing*(swing>0 ? Mathf.Lerp(55,-65,swing/.36f) : 12),new Vector2(hand,py-17));
-            if((chopping && world.axe) || (!chopping && (world.axe || world.blade))) Art(chopping || !world.blade?"hatchet":"knife",hand+facing*7,py-11,20,29,facing<0);
+            if((chopping && world.axe) || (!chopping && (world.axe || world.blade || world.equipped>0))) Art(!chopping && world.equipped>0 ? WeaponIcons[world.equipped-1] : chopping || !world.blade?"hatchet":"knife",hand+facing*7,py-11,20,29,facing<0);
             GUI.matrix=matrix;
         }
-        if(fallenEnemyTime>0) Art("slime_fire_flat",ScreenX(fallenEnemyX),Surface(fallenEnemyX),40,24);
-        Art((int)(world.time*6)%2==0?"slime_fire_walk_a":"slime_fire_walk_b",ScreenX(enemy),Surface(enemy),43,38,enemy<world.x);
+        DrawHuntWorld();
         if(windup>0) GUI.Label(new Rect(ScreenX(enemy)-6,Surface(enemy)-64,30,30),"<size=24><color=#ffbe64><b>!</b></color></size>");
-        if(enemyHealth<40) {
+        if(enemyHealth<Vitality[species]) {
             Box(ScreenX(enemy)-16,Surface(enemy)-34,32,4,Color.black);
-            Box(ScreenX(enemy)-16,Surface(enemy)-34,32*enemyHealth/40,4,new Color(.96f,.45f,.27f));
+            Box(ScreenX(enemy)-16,Surface(enemy)-34,32*enemyHealth/Vitality[species],4,new Color(.96f,.45f,.27f));
         }
         if(hits>0 && Node(targetCell)) {
             Box(ScreenX(targetCell)-18,Surface(targetCell)-64,36,5,Color.black);
@@ -76,6 +75,7 @@ public partial class Ashline {
             GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 
 
 

@@ -8,6 +8,9 @@ public class Expedition {
     public int seed, wood, ore, food = 2, water = 2, camp;
     public float x, y, health = 100, hunger = 90, thirst = 90, stamina = 100, time;
     public List<int> campfires = new List<int>();
+    public int[] trophies, weapons;
+    public int equipped;
+    public List<FieldDrop> drops;
     public bool axe, blade; public int treesFelled, enemiesDefeated;
     public List<int> harvested = new List<int>(), shelters = new List<int>();
 }
@@ -30,13 +33,19 @@ public partial class Ashline : MonoBehaviour {
         try {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
             if (world.campfires == null) world.campfires = new List<int>();
+            PrepareHunt();
             if (!load) world.y = Ground(0);
             menu = paused = false; panel = Panel.Closed; hurtFlash = 0;
             vertical = attackDelay = touchDelay = autosave = 0; hits = 0; fallTimer = swing = fallenEnemyTime = 0;
             ResetEnemy();
         } catch (Exception e) { notice = e.Message; }
     }
-    void ResetEnemy() { enemy = world.x + 14; enemyHealth = 40; windup = 0; touchDelay = 0; }
+    void ResetEnemy() {
+        int start = Mathf.FloorToInt(world.x/20)*20;
+        enemy = world.x-start < 10 ? Mathf.Min(start+19,world.x+14) : Mathf.Max(start,world.x-14);
+        species = Biome(Mathf.FloorToInt(enemy));
+        enemyHealth = Vitality[species]; windup = 0; touchDelay = 0;
+    }
     void Save() {
         if (world == null) return;
         try {
@@ -99,15 +108,17 @@ public partial class Ashline : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.Alpha1)) slot = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2)) slot = 1;
         if (Input.GetKeyDown(KeyCode.F)) Consume(slot);
-        if (windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * (Night ? 1.8f : 1));
+        if (Input.GetKeyDown(KeyCode.Q)) CollectDrops();
+        if (Mathf.Abs(enemy-world.x)>22) ResetEnemy();
+        if (windup <= 0) enemy = Mathf.MoveTowards(enemy,world.x,dt * Pace[species] * (Night ? 1.35f : 1));
         attackDelay -= dt; touchDelay -= dt;
         if (Input.GetMouseButton(0) && attackDelay <= 0 && swing <= 0) {
-            chopping = false; swing = .32f; attackDelay = .35f;
-            if (Mathf.Abs(enemy-world.x)<2 && Mathf.Abs(world.y-Ground(enemy)) < 1.7f) {
+            chopping = false; swing = Mathf.Min(.32f,WeaponDelay); attackDelay = WeaponDelay;
+            if (Mathf.Abs(enemy-world.x)<WeaponReach && Mathf.Abs(world.y-Ground(enemy)) < 1.7f) {
             facing = enemy < world.x ? -1 : 1;
-            enemyHealth -= world.blade ? 28 : 12; attackDelay = .35f;
+            enemyHealth -= WeaponDamage; attackDelay = WeaponDelay;
             enemy += enemy >= world.x ? 1 : -1;
-            if (enemyHealth <= 0) { fallenEnemyX = enemy; fallenEnemyTime = .6f; world.enemiesDefeated++; world.ore++; Tell("Противник повержен · +1 металл"); ResetEnemy(); }
+            if (enemyHealth <= 0) { fallenEnemyX = enemy; fallenEnemyTime = .6f; world.enemiesDefeated++; DropTrophy(); ResetEnemy(); }
             }
         }
         TickEnemyStrike(dt);
@@ -139,11 +150,13 @@ public partial class Ashline : MonoBehaviour {
         DrawStatus(center);
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
-        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   1 / 2 быстрый слот   •   R отдых   •   F5 сохранить");
+        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
         if (panel != Panel.Closed) DrawPack();
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
+
 
 
 
