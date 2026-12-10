@@ -38,6 +38,7 @@ public partial class Ashline {
         }
     }
     string Blocked(int recipe) {
+        if (world.indoors && recipe>=2) return "Строительство доступно снаружи";
         if ((recipe==0 && world.axe) || (recipe==1 && world.blade)) return "Уже в рюкзаке";
         if (recipe==2 && world.shelters.Contains(Cell)) return "Здесь уже есть убежище";
         if (recipe==3 && world.campfires.Contains(Cell)) return "Костёр уже построен";
@@ -140,4 +141,5 @@ public partial class Ashline {
         GUI.enabled=true;
     }
 }
+
 

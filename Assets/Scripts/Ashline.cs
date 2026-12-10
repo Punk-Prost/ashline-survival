@@ -11,6 +11,9 @@ public class Expedition {
     public int[] trophies, weapons;
     public int equipped;
     public List<FieldDrop> drops;
+    public bool indoors;
+    public float roomX;
+    public List<int> searched;
     public bool axe, blade; public int treesFelled, enemiesDefeated;
     public List<int> harvested = new List<int>(), shelters = new List<int>();
 }
@@ -34,6 +37,9 @@ public partial class Ashline : MonoBehaviour {
             world = load ? JsonUtility.FromJson<Expedition>(File.ReadAllText(SavePath)) : new Expedition { seed = UnityEngine.Random.Range(1,99999) };
             if (world.campfires == null) world.campfires = new List<int>();
             PrepareHunt();
+            if(world.searched==null) world.searched=new List<int>();
+            if(Biome(Entrance)==0) world.indoors=false;
+            searchTime=0;
             if (!load) world.y = Ground(0);
             menu = paused = false; panel = Panel.Closed; hurtFlash = 0;
             vertical = attackDelay = touchDelay = autosave = 0; hits = 0; fallTimer = swing = fallenEnemyTime = 0;
@@ -66,6 +72,7 @@ public partial class Ashline : MonoBehaviour {
         if (!paused && Input.GetKeyDown(KeyCode.K)) TogglePanel(Panel.Craft);
         if (panel != Panel.Closed) return;
         if (paused) return;
+        if (HandleRoom()) return;
         float dt = Time.deltaTime;
         world.time += dt;
         float direction = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
@@ -144,17 +151,18 @@ public partial class Ashline : MonoBehaviour {
             if (File.Exists(SavePath) && GUI.Button(new Rect(360,290,240,42),"Продолжить")) StartTrip(true);
             GUI.Label(new Rect(200,360,560,40),notice); return;
         }
-        DrawLandscape();
+        if(world.indoors) DrawRoom(); else DrawLandscape();
         int center = Mathf.FloorToInt(world.x);
         Box(0,0,960,66,new Color(.08f,.13f,.14f));
         DrawStatus(center);
         Box(0,472,960,68,new Color(.06f,.12f,.14f,.93f));
         if (world.time < messageUntil) GUI.Box(new Rect(330,84,300,27), notice);
-        GUI.Label(new Rect(15,479,935,60),"A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
+        GUI.Label(new Rect(15,479,935,60),world.indoors ? "A/D перемещение     •     Удерживать E у контейнера — обыскать     •     W у двери — выйти     •     F5 сохранить" : "A/D ходьба • Shift бег • Пробел прыжок • держать E — рубить / добывать • F использовать • держать ЛКМ — атаковать • Esc пауза\nTab инвентарь   •   K меню крафта   •   Q подобрать трофей   •   R отдых   •   F5 сохранить");
         if (panel != Panel.Closed) DrawPack();
         if (paused && GUI.Button(new Rect(350,230,260,48),"Сохранить и выйти в меню")) { Save(); menu=true; }
     }
 }
+
 
 
 

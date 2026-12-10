@@ -9,7 +9,7 @@ public partial class Ashline {
     void Awake() {
         foreach (var image in Resources.LoadAll<Texture2D>("AshArt")) art.Add(image.name,image);
     }
-    bool IsTree(int cell) => cell % 6 == 0;
+    bool IsTree(int cell) => cell % 6 == 0 && Biome(cell)==0;
     int WorkNeeded(int cell) => IsTree(cell) ? (world.axe ? 2 : 4) : 2;
     void Tell(string message) { notice = message; messageUntil = world.time + 2; }
     void Art(string name,float x,float bottom,float w,float h,bool mirror=false) {
@@ -29,14 +29,15 @@ public partial class Ashline {
     void DrawLandscape() {
         Box(0,0,960,540,new Color(.66f,.83f,.85f));
         float offset=Mathf.Repeat(world.x*5,768);
-        for(int k=-1;k<3;k++) Art(Biome(Mathf.FloorToInt(world.x))==1?"background_color_hills":"background_color_trees",384+768*k-offset,425,769,390);
+        for(int k=-1;k<3;k++) Art(DistrictSky,384+768*k-offset,425,769,390);
         int center=Mathf.FloorToInt(world.x);
         for(int i=center-23;i<=center+23;i++) {
             float x=ScreenX(i), y=Surface(i);
             Art("terrain_grass_block_center",x,y+195,25,196);
-            Art(Biome(i)==2?"terrain_stone_block_top":"terrain_grass_block_top",x,y+24,25,24);
-            if (i%5==1) Art("grass",x,y,18,16);
+            Art(Biome(i)==0?"terrain_grass_block_top":"terrain_stone_block_top",x,y+24,25,24);
+            if (Biome(i)==0 && i%5==1) Art("grass",x,y,18,16);
         }
+        DrawFronts(center);
         for(int i=center-23;i<=center+23;i++) {
             float x=ScreenX(i),y=Surface(i);
             if(Node(i)) {
@@ -70,11 +71,13 @@ public partial class Ashline {
             Box(ScreenX(targetCell)-18,Surface(targetCell)-64,36f*hits/WorkNeeded(targetCell),5,Color.yellow);
         }
         if(Night) Box(0,66,960,406,new Color(.04f,.07f,.23f,.50f));
+        if(AtEntrance) GUI.Box(new Rect(335,391,290,28),"W  •  Войти: "+SiteName);
         int nearby = Mathf.RoundToInt(world.x / 2) * 2;
         if(world.campfires.Contains(nearby))
             GUI.Box(new Rect(335,424,290,27),"R  •  Поесть у огня  /  +30 здоровья");
     }
 }
+
 
 
 
